@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#475B35">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Unique Forest">
+  <title>Unique Forest</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <header class="kopf">
+      <span class="kopf-titel"><img class="kopf-logo" src="icons/logo-unique.svg" alt="Unique Forest"></span>
+      <button class="kopf-btn" id="b-popisi" aria-label="Popisi">
+        <svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
+      </button>
+      <button class="kopf-btn" id="b-postavke" aria-label="Odbitak kore">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+      <button class="kopf-btn" id="b-podijeli" aria-label="Podijeli">
+        <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/></svg>
+      </button>
+    </header>
+    <div class="podnaslov" id="naziv-popisa">—</div>
+
+    <section class="unos">
+      <div class="izbor">
+        <label class="sel sel-vrsta"><select id="s-vrsta"></select></label>
+        <label class="sel sel-klasa"><select id="s-klasa"></select></label>
+      </div>
+      <div class="red-unos">
+        <span class="lbl">Promjer</span>
+        <span class="uzv" id="u-promjer" aria-label="Provjeri">!</span><button class="polje" data-polje="promjer"><span class="vr" id="v-promjer"></span></button><span class="jed">cm</span>
+      </div>
+      <div class="red-unos red-kora">
+        <span class="lbl">Odbitak kore <small id="kora-izvor"></small></span>
+        <button class="polje polje-kora" data-polje="odbitak"><span class="neto" id="v-neto"></span><span class="vr" id="v-odbitak"></span></button><span class="jed">cm</span>
+      </div>
+      <div class="red-unos">
+        <span class="lbl">Duljina</span>
+        <span class="uzv" id="u-duljina" aria-label="Provjeri">!</span><button class="polje" data-polje="duljina"><span class="vr" id="v-duljina"></span></button><span class="jed">m</span>
+        <span class="puta">×</span>
+        <button class="polje polje-kom" data-polje="kom"><span class="vr" id="v-kom"></span></button>
+      </div>
+      <div class="rezultat">
+        <span class="rez-lbl">Volumen</span><span class="jednako">=</span>
+        <span class="rez-vr" id="v-volumen">0,000</span><span class="jed">m³</span>
+      </div>
+    </section>
+
+    <section class="sredina">
+      <div class="lijevo">
+        <div class="zbroj-txt">
+          <div>Ukupno: <span id="z-ukupno">0,000</span> m³</div>
+          <div>Komada: <span id="z-komada">0</span></div>
+        </div>
+        <div class="lista-glava"><span>Duljina</span><span>Promjer</span><span>×N</span><span>Volumen</span></div>
+        <div class="lista" id="lista">
+          <div id="stavke"></div>
+          <div class="prazno" id="prazno">Upiši promjer i dodaj trupac.</div>
+        </div>
+      </div>
+      <div class="akcije">
+        <button class="okr okr-zelen" id="b-plus" aria-label="Dodaj"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button class="okr okr-crven" id="b-minus" aria-label="Obriši zadnji"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+        <button class="okr okr-crven" id="b-isprazni" aria-label="Isprazni popis"><svg viewBox="0 0 24 24"><path d="M6 8h12M6 12h12M6 16h12"/></svg></button>
+      </div>
+    </section>
+
+    <section class="tipke" id="tipke">
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="c" class="t-znak">C</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="," class="t-znak">,</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="del" class="t-znak" aria-label="Briši"><svg viewBox="0 0 24 24"><path d="M9 6h11v12H9l-6-6zM12 10l4 4M16 10l-4 4"/></svg></button>
+      <button data-k="," class="t-znak">.</button><button data-k="0">0</button><span></span><button data-k="ok" class="t-ok" aria-label="Dalje"><span><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span></button>
+    </section>
+  </div>
+
+  <div class="sjena" id="sjena"></div>
+  <div class="list" id="list" role="dialog"></div>
+  <div class="poruka" id="poruka"></div>
+  <div id="ispis"></div>
+
+  <script src="db.js"></script>
+  <script src="racun.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

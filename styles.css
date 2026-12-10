@@ -1,0 +1,219 @@
+:root {
+  /* Farben von unique-forest.com */
+  --suma: #475B35;      /* Olivgrün: Leiste, +, ✓ */
+  --suma-2: #3D4D2A;
+  --slonovaca: #FFFFFF;
+  --pozadina: #F5F3EE;  /* Blätter von unten: warmes Hell */
+  --karta: #FFFFFF;
+  --tinta: #333333;
+  --siva: #7A7A7A;
+  --linija: #E7E2D8;
+  --mahovina: #475B35;
+  --mahovina-t: #3D4D2A;
+  --terakota: #B2986D;  /* Sand/Gold: −, leeren, löschen */
+  --med: #B2986D;
+  --med-svijetla: #EEE8DC;
+  --tipka: #ECE8E0;
+  --tipka-t: #DDD6C8;
+  --sigurno-dolje: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--pozadina); touch-action: manipulation; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  color: var(--tinta); -webkit-font-smoothing: antialiased; overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none;
+}
+button { touch-action: manipulation; font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+#app { height: 100dvh; display: flex; flex-direction: column; background: var(--karta); }
+
+/* Kopf (wie Timberlog: grüne Leiste, Titel links, Symbole rechts) */
+.kopf {
+  background: var(--suma); color: #fff; display: flex; align-items: center; gap: 2px;
+  padding: calc(env(safe-area-inset-top, 0px) + 6px) 6px 6px 16px; min-height: 54px;
+}
+.kopf-titel { flex: 1; font-size: 20px; font-weight: 600; }
+.kopf-logo { display: block; height: 38px; width: auto; }
+.kopf-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
+.kopf-btn:active { background: rgba(255,255,255,.15); }
+.podnaslov { font-size: 13px; color: var(--siva); padding: 5px 16px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Eingabe untereinander: Holzart, Durchmesser, Rindenabzug, Länge */
+.unos { padding: 2px 16px 0; }
+.izbor { display: flex; gap: 14px; padding: 4px 0 2px; }
+.sel { position: relative; }
+.sel-vrsta { flex: 1.6; }
+.sel-klasa { flex: 1; }
+.sel select {
+  width: 100%; appearance: none; -webkit-appearance: none; font: inherit; font-size: 18px; font-weight: 600; color: var(--tinta);
+  background: transparent; border: 0; border-bottom: 1.5px solid #A7A393; border-radius: 0; padding: 7px 22px 6px 2px;
+}
+.sel::after { content: ""; position: absolute; right: 6px; top: 50%; border: 5px solid transparent; border-top-color: var(--siva); margin-top: -2px; pointer-events: none; }
+
+.red-unos { display: flex; align-items: baseline; gap: 6px; padding-top: 6px; }
+.lbl { width: 118px; flex: none; font-size: 16px; color: var(--siva); }
+.lbl small { display: block; font-size: 11px; color: var(--med); margin-top: -1px; }
+.polje {
+  flex: 1; text-align: right; padding: 1px 4px 2px; border-bottom: 1.5px solid #A7A393; border-radius: 8px 8px 0 0;
+  font-size: 28px; font-variant-numeric: tabular-nums; min-height: 42px; transition: background .15s, border-color .15s;
+}
+.polje-kom { flex: .45; }
+/* Warnung: Länge unter 2 m bzw. Durchmesser unter 20 cm – Platz bleibt reserviert, damit nichts springt */
+.uzv {
+  width: 22px; height: 22px; flex: none; align-self: center; border-radius: 50%; background: #C0392B; color: #fff;
+  font-size: 15px; font-weight: 800; line-height: 22px; text-align: center; visibility: hidden;
+}
+.uzv.vidi { visibility: visible; }
+.red-kora .lbl { margin-right: 28px; }
+.red-kora { padding-top: 2px; }
+.red-kora .polje { font-size: 20px; min-height: 32px; color: #6B6A63; }
+.red-kora .polje { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.neto { font-size: 16px; color: var(--siva); white-space: nowrap; }
+.polje .vr { display: inline-block; min-width: .6ch; padding: 0 2px; border-radius: 3px; }
+.polje.aktivno { background: #E8EDE1; border-bottom: 3px solid var(--mahovina); color: var(--tinta); }
+.polje.svjeze .vr { background: #C9D3BC; }
+/* blinkender Cursor im gewählten Feld */
+.polje.aktivno:not(.svjeze) .vr::after {
+  content: ""; display: inline-block; width: 2px; height: .9em; margin-left: 2px; vertical-align: -0.08em;
+  background: var(--mahovina); animation: kursor 1s steps(1) infinite;
+}
+@keyframes kursor { 50% { opacity: 0; } }
+.jed { font-size: 16px; color: var(--siva); width: 26px; flex: none; }
+.puta { font-size: 20px; color: var(--siva); padding: 0 2px; }
+
+.rezultat { display: flex; align-items: baseline; gap: 8px; padding: 8px 0 2px; }
+.rez-lbl { font-size: 17px; color: var(--siva); width: 118px; flex: none; }
+.jednako { font-size: 18px; color: var(--siva); }
+.rez-vr {
+  flex: 1; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right;
+  border-bottom: 1.5px solid #A7A393; padding: 0 4px 2px;
+}
+
+/* Mitte: links Summe + Liste, rechts runde Knöpfe untereinander */
+.sredina { flex: 1; min-height: 0; display: flex; gap: 8px; padding: 8px 12px 6px 16px; }
+.lijevo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.zbroj-txt { font-size: 16px; font-weight: 700; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.akcije { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 4px; }
+.okr {
+  width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+  box-shadow: 0 3px 8px rgba(30,38,34,.22); transition: transform .12s;
+}
+.okr:active { transform: scale(.92); }
+.okr svg { width: 28px; height: 28px; stroke-width: 2.6; }
+.okr-crven { width: 44px; height: 44px; }
+.okr-crven svg { width: 22px; height: 22px; }
+.okr-zelen { background: var(--mahovina); }
+.okr-crven { background: var(--terakota); }
+
+/* Liste (schlicht, Zeilen mit Trennlinie) */
+.lista-glava, .stavka-red {
+  display: grid; grid-template-columns: 1fr 1.1fr .6fr 1.3fr; align-items: baseline; font-variant-numeric: tabular-nums;
+}
+.lista-glava { font-size: 13px; font-weight: 600; padding: 10px 2px 3px; border-bottom: 1px solid var(--linija); }
+.lista-glava span:last-child, .stavka-red span:last-child { text-align: right; }
+.lista { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.stavka { display: block; width: 100%; text-align: left; padding: 6px 2px 5px; border-bottom: 1px solid #EFEBE3; }
+.stavka.nova { animation: ulaz .22s ease-out; }
+.stavka:active { background: var(--med-svijetla); }
+.stavka-red { font-size: 15px; }
+.stavka-info { font-size: 12px; color: var(--siva); text-align: right; }
+@keyframes ulaz { from { opacity: 0; transform: translateY(-6px); } }
+.prazno { color: var(--siva); padding: 18px 2px; font-size: 14px; }
+
+/* Tastatur (wie Timberlog: flache Tasten, ✓ als runder Knopf rechts unten) */
+.tipke {
+  display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 54px;
+  padding: 4px 6px calc(var(--sigurno-dolje) + 6px); background: #F1EFEA; border-top: 1px solid #E4E0D7;
+}
+.tipke button { font-size: 26px; color: #333333; display: grid; place-items: center; border-radius: 12px; transition: background .08s; }
+.tipke button:active { background: #E2DDD2; }
+.tipke .t-znak { color: #6B6A63; }
+.tipke .t-ok:active { background: none; }
+.tipke .t-ok span {
+  width: 46px; height: 46px; border-radius: 50%; background: var(--mahovina); color: #fff; display: grid; place-items: center;
+  box-shadow: 0 2px 6px rgba(30,38,34,.2);
+}
+.tipke .t-ok:active span { background: var(--mahovina-t); }
+.tipke .t-ok svg { width: 26px; height: 26px; stroke-width: 2.8; }
+
+/* Blatt von unten */
+.sjena { position: fixed; inset: 0; background: rgba(20,28,24,.38); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 10; }
+.sjena.vidljivo { opacity: 1; pointer-events: auto; }
+.list {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; max-height: 86dvh; overflow-y: auto;
+  background: var(--pozadina); border-radius: 20px 20px 0 0; padding: 8px 16px calc(var(--sigurno-dolje) + 16px);
+  transform: translateY(105%); transition: transform .3s cubic-bezier(.2,.8,.2,1);
+  box-shadow: 0 -8px 30px rgba(20,28,24,.18); -webkit-user-select: text; user-select: text;
+}
+.list.vidljivo { transform: none; }
+.list::before { content: ""; display: block; width: 38px; height: 5px; border-radius: 3px; background: #CFC8B8; margin: 0 auto 10px; }
+.list h2 { font-size: 19px; margin: 4px 2px 12px; }
+.list .grupa { background: var(--karta); border-radius: 14px; overflow: hidden; margin-bottom: 12px; }
+.list .red {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  padding: 13px 14px; font-size: 16px; border-bottom: 1px solid var(--linija);
+}
+.list .red:last-child { border-bottom: 0; }
+.list .red:active { background: var(--med-svijetla); }
+.list .red .desno { margin-left: auto; color: var(--siva); font-size: 14px; font-variant-numeric: tabular-nums; }
+.list .red.trenutni { font-weight: 650; }
+.list .red.trenutni::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--mahovina); }
+.list .ikona { color: var(--suma); display: grid; }
+.list .crveno { color: var(--terakota); }
+.list .dugmad { display: flex; gap: 10px; margin-top: 6px; }
+.list .dugme {
+  flex: 1; padding: 14px; border-radius: 13px; font-size: 17px; font-weight: 600; text-align: center;
+  background: var(--tipka); color: var(--tinta);
+}
+.list .dugme.glavno { background: var(--mahovina); color: #fff; }
+.list .dugme.opasno { background: var(--terakota); color: #fff; }
+.list .unos-red { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 6px 14px; border-bottom: 1px solid var(--linija); }
+.list .unos-red:last-child { border-bottom: 0; }
+.list .unos-red label { font-size: 15px; color: var(--siva); }
+.list input, .list select {
+  font: inherit; font-size: 17px; text-align: right; border: 0; background: transparent; padding: 8px 0; width: 140px; color: var(--tinta);
+  -webkit-user-select: text; user-select: text;
+}
+.list input.puno { width: 100%; text-align: left; }
+.list select { -webkit-appearance: none; appearance: none; direction: rtl; }
+.list .napomena { color: var(--siva); font-size: 14px; margin: 0 4px 14px; line-height: 1.4; }
+
+/* Kurzmeldung */
+.poruka {
+  position: fixed; left: 50%; bottom: calc(var(--sigurno-dolje) + 250px); transform: translate(-50%, 20px);
+  background: rgba(31,58,46,.94); color: var(--slonovaca); padding: 10px 14px 10px 18px; border-radius: 999px;
+  font-size: 15px; display: flex; gap: 14px; align-items: center; opacity: 0; pointer-events: none;
+  transition: opacity .2s, transform .2s; z-index: 20; white-space: nowrap;
+}
+.poruka.vidljivo { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.poruka button { color: var(--med); font-weight: 700; padding: 4px 6px; }
+
+/* Druckansicht */
+#ispis { display: none; }
+@media print {
+  #app, .sjena, .list, .poruka { display: none !important; }
+  html, body { background: #fff; height: auto; }
+  #ispis { display: block; padding: 10mm; color: #000; -webkit-user-select: text; }
+  #ispis h1 { font-size: 18pt; margin: 0 0 2mm; }
+  #ispis p { margin: 0 0 6mm; color: #444; }
+  #ispis table { width: 100%; border-collapse: collapse; font-size: 10.5pt; font-variant-numeric: tabular-nums; }
+  #ispis th, #ispis td { border-bottom: 0.3mm solid #ccc; padding: 1.6mm 2mm; text-align: right; }
+  #ispis th:nth-child(2), #ispis td:nth-child(2), #ispis th:nth-child(3), #ispis td:nth-child(3) { text-align: left; }
+  #ispis tfoot td { font-weight: 700; border-top: 0.5mm solid #000; border-bottom: 0; }
+}
+
+@media (max-height: 760px) {
+  .tipke { grid-auto-rows: 44px; }
+  .polje, .rez-vr { font-size: 24px; min-height: 36px; }
+  .red-unos { padding-top: 3px; }
+  .zbroj-txt { font-size: 15px; }
+}
+.list .tab-red { display: grid; grid-template-columns: 1fr 1.3fr; align-items: center; gap: 8px; padding: 4px 14px; border-bottom: 1px solid var(--linija); }
+.list .tab-red:last-child { border-bottom: 0; }
+.list .tab-red input { width: 100%; text-align: right; font-size: 16px; }
+.list .tab-red .prazna { color: var(--med); }
+.list .tab-red label small { display: block; font-size: 12px; color: var(--siva); line-height: 1.3; }
+.list .red[disabled] { opacity: .45; }
