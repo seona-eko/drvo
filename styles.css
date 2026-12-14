@@ -130,7 +130,10 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
   overflow: hidden; max-height: 340px; transition: max-height .28s cubic-bezier(.2,.8,.2,1), padding .28s;
 }
 /* Tastatur erst nach Antippen eines Feldes – sonst hat die Liste den Platz */
-#app.bez-tipki .tipke { max-height: 0; padding-top: 0; padding-bottom: var(--sigurno-dolje); border-top-color: transparent; }
+#app.bez-tipki .tipke { max-height: 0; padding-top: 0; padding-bottom: var(--sigurno-dolje); border-top-color: transparent; background: var(--karta); }
+/* iPhone: der Abstand für den Home-Balken bleibt – darin dürfen keine Tasten durchscheinen */
+#app.bez-tipki .tipke > * { visibility: hidden; opacity: 0; pointer-events: none; }
+.tipke > * { transition: opacity .18s; }
 .tipke svg { width: 24px; height: 24px; }
 @media (prefers-reduced-motion: reduce) { .tipke { transition: none; } }
 .tipke button { font-size: 26px; color: #333333; display: grid; place-items: center; border-radius: 12px; transition: background .08s; }
