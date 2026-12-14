@@ -2,7 +2,7 @@
  * Service Worker: App läuft nach dem ersten Öffnen ohne Netz.
  * Bei jeder Änderung an App-Dateien CACHE_VERSION hochzählen – die App zeigt dann „Nova verzija · Osvježi“.
  */
-var CACHE_VERSION = 'drvo-v15';
+var CACHE_VERSION = 'drvo-v17';
 var SHELL = ['./', 'index.html', 'styles.css', 'db.js', 'racun.js', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/logo-unique.svg'];
 
@@ -13,7 +13,8 @@ self.addEventListener('install', function (e) {
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE_VERSION; }).map(function (k) { return caches.delete(k); }));
+    // nur eigene Caches löschen – unter derselben Adresse liegt auch Seona Eko (Offline-Karte!)
+    return Promise.all(keys.filter(function (k) { return k.indexOf('drvo-') === 0 && k !== CACHE_VERSION; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('message', function (e) { if (e.data === 'skipWaiting') self.skipWaiting(); });

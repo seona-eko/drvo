@@ -105,6 +105,92 @@ var Racun = (function () {
     }).join('\r\n') + '\r\n';
   }
 
+  /* ---------- Echte Excel-Datei (.xlsx) ohne Bibliothek ----------
+     Excel auf dem Handy liest die CSV mit Semikolon oft als eine einzige Spalte.
+     Die .xlsx enthält Zahlen als Zahlen (Volumen mit 3 Nachkommastellen) und öffnet überall gleich. */
+  function utf8(str) {
+    var o = [];
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      if (c >= 0xd800 && c < 0xdc00 && i + 1 < str.length) {
+        var d = str.charCodeAt(i + 1);
+        if (d >= 0xdc00 && d < 0xe000) { c = 0x10000 + ((c - 0xd800) << 10) + (d - 0xdc00); i++; }
+      }
+      if (c < 0x80) o.push(c);
+      else if (c < 0x800) o.push(0xc0 | c >> 6, 0x80 | c & 63);
+      else if (c < 0x10000) o.push(0xe0 | c >> 12, 0x80 | c >> 6 & 63, 0x80 | c & 63);
+      else o.push(0xf0 | c >> 18, 0x80 | c >> 12 & 63, 0x80 | c >> 6 & 63, 0x80 | c & 63);
+    }
+    return o;
+  }
+  var CRC = (function () {
+    var t = [];
+    for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    return t;
+  })();
+  function crc32(b) { var c = 0xffffffff; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+  /** ZIP ohne Kompression (Methode 0) – genügt für .xlsx. dateien: [[name, text], …] → Uint8Array */
+  function zip(dateien) {
+    var out = [], zentral = [], pos = 0;
+    function u16(a, v) { a.push(v & 255, v >>> 8 & 255); }
+    function u32(a, v) { a.push(v & 255, v >>> 8 & 255, v >>> 16 & 255, v >>> 24 & 255); }
+    dateien.forEach(function (f) {
+      var name = utf8(f[0]), data = utf8(f[1]), crc = crc32(data), h = [];
+      u32(h, 0x04034b50); u16(h, 20); u16(h, 0x0800); u16(h, 0); u16(h, 0); u16(h, 33);
+      u32(h, crc); u32(h, data.length); u32(h, data.length); u16(h, name.length); u16(h, 0);
+      var z = [];
+      u32(z, 0x02014b50); u16(z, 20); u16(z, 20); u16(z, 0x0800); u16(z, 0); u16(z, 0); u16(z, 33);
+      u32(z, crc); u32(z, data.length); u32(z, data.length); u16(z, name.length); u16(z, 0); u16(z, 0);
+      u16(z, 0); u16(z, 0); u32(z, 0); u32(z, pos);
+      zentral.push(z.concat(name));
+      var teil = h.concat(name, data);
+      out.push(teil); pos += teil.length;
+    });
+    var cd = [].concat.apply([], zentral), e = [];
+    u32(e, 0x06054b50); u16(e, 0); u16(e, 0); u16(e, dateien.length); u16(e, dateien.length);
+    u32(e, cd.length); u32(e, pos); u16(e, 0);
+    var alle = [].concat.apply([], out).concat(cd, e), b = new Uint8Array(alle.length);
+    for (var i = 0; i < alle.length; i++) b[i] = alle[i];
+    return b;
+  }
+  function xmlEsc(v) {
+    return String(v).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  /** Liste als Excel-Arbeitsmappe (Uint8Array). Stile: 1 fett, 2 Zahl 0,000, 3 fett 0,000 */
+  function xlsx(popis) {
+    var X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+    var NS = 'http://schemas.openxmlformats.org/', MAIN = NS + 'spreadsheetml/2006/main', REL = NS + 'officeDocument/2006/relationships';
+    var SP = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+    var redovi = [[[popis.naziv, 1]], [['Datum'], [datum(popis.datum)]], [],
+      ['Br.', 'Vrsta', 'Klasa', 'Duljina (m)', 'Promjer s korom (cm)', 'Odbitak kore (cm)', 'Promjer bez kore (cm)', 'Kom', 'Volumen (m³)']
+        .map(function (t) { return [t, 1]; })];
+    popis.stavke.forEach(function (s) {
+      redovi.push([[broj(s.nr)], [s.vrsta || ''], [s.klasa || ''], [broj(s.duljina)], [broj(s.promjer)], [broj(s.odbitak)],
+        [r3(broj(s.promjer) - broj(s.odbitak))], [broj(s.kom) || 1], [volumenStavke(s), 2]]);
+    });
+    redovi.push([['Ukupno', 1], [''], [''], [''], [''], [''], [''], [komada(popis.stavke), 1], [ukupno(popis.stavke), 3]]);
+    var sheet = redovi.map(function (red, ri) {
+      return '<row r="' + (ri + 1) + '">' + red.map(function (c, ci) {
+        var v = c[0], ref = 'ABCDEFGHI'.charAt(ci) + (ri + 1), st = c[1] ? ' s="' + c[1] + '"' : '';
+        if (v === '' || v === undefined || v === null) return '';
+        if (typeof v === 'number') return isFinite(v) ? '<c r="' + ref + '"' + st + '><v>' + v + '</v></c>' : '';
+        return '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(v) + '</t></is></c>';
+      }).join('') + '</row>';
+    }).join('');
+    var sirine = [6, 22, 8, 12, 20, 18, 20, 8, 14].map(function (w, i) {
+      return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>';
+    }).join('');
+    return zip([
+      ['[Content_Types].xml', X + '<Types xmlns="' + NS + 'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="' + SP + 'sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="' + SP + 'worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="' + SP + 'styles+xml"/></Types>'],
+      ['_rels/.rels', X + '<Relationships xmlns="' + NS + 'package/2006/relationships"><Relationship Id="rId1" Type="' + REL + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml', X + '<workbook xmlns="' + MAIN + '" xmlns:r="' + REL + '"><sheets><sheet name="Popis" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', X + '<Relationships xmlns="' + NS + 'package/2006/relationships"><Relationship Id="rId1" Type="' + REL + '/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' + REL + '/styles" Target="styles.xml"/></Relationships>'],
+      ['xl/styles.xml', X + '<styleSheet xmlns="' + MAIN + '"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.000"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/></cellXfs></styleSheet>'],
+      ['xl/worksheets/sheet1.xml', X + '<worksheet xmlns="' + MAIN + '"><cols>' + sirine + '</cols><sheetData>' + sheet + '</sheetData></worksheet>']
+    ]);
+  }
+
   /** Link, der auf jedem Handy die Karte öffnet (Google Maps, auch Apple Karten erkennt ihn). */
   function kartaLink(l) {
     return 'https://maps.google.com/?q=' + l.lat.toFixed(6) + ',' + l.lon.toFixed(6);
@@ -128,7 +214,7 @@ var Racun = (function () {
     return linije.join('\n');
   }
 
-  return { broj: broj, volumen: volumen, volumenStavke: volumenStavke, ukupno: ukupno, komada: komada,
+  return { xlsx: xlsx, crc32: crc32, utf8: utf8, broj: broj, volumen: volumen, volumenStavke: volumenStavke, ukupno: ukupno, komada: komada,
            fmt: fmt, datum: datum, csv: csv, tekst: tekst, kartaLink: kartaLink,
            KORA: KORA, KORA_VERZIJA: KORA_VERZIJA, odbitak: odbitak, citajTablicu: citajTablicu, pisiTablicu: pisiTablicu };
 })();
