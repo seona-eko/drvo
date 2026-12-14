@@ -191,6 +191,92 @@ var Racun = (function () {
     ]);
   }
 
+  /* ---------- PDF (ohne Bibliothek) ----------
+   * Auf dem iPhone druckt eine Home-Bildschirm-App mit window.print() nichts – daher eine echte PDF-Datei,
+   * die wie Excel geteilt wird (Teilen-Menü bietet dort auch „Drucken“). Schrift Helvetica (in jedem
+   * PDF-Leser eingebaut); č ć đ über eigene Zeichenzuordnung, sonst WinAnsi. */
+  var HELV = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,
+    278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,
+    667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,
+    500,722,500,500,500,334,260,334,584];
+  var PDF_ZNAK = { 'č': 0x81, 'ć': 0x8D, 'Č': 0x8F, 'Ć': 0x90, 'đ': 0x9D, 'Đ': 0xD0, 'š': 0x9A, 'Š': 0x8A, 'ž': 0x9E, 'Ž': 0x8E, '³': 0xB3, '–': 0x96 };
+  function pdfTekst(t) {
+    var o = '';
+    String(t).split('').forEach(function (z) {
+      var c = z.charCodeAt(0);
+      if (PDF_ZNAK[z]) c = PDF_ZNAK[z]; else if (c < 32 || c > 126) c = 63;
+      var ch = String.fromCharCode(c);
+      o += (ch === '(' || ch === ')' || ch === '\\') ? '\\' + ch : ch;
+    });
+    return o;
+  }
+  function sirina(t, vel) {
+    var w = 0;
+    String(t).split('').forEach(function (z) { var c = z.charCodeAt(0); w += (c >= 32 && c <= 126) ? HELV[c - 32] : 556; });
+    return w * vel / 1000;
+  }
+  function pdf(popis) {
+    var W = 595, H = 842, M = 40, RED = 16;
+    // Spalten: Text, rechter bzw. linker Rand, ausrichten
+    var K = [['Br.', 62, 'd'], ['Vrsta', 72, 'l'], ['Klasa', 210, 'l'], ['Duljina m', 315, 'd'], ['Promjer cm', 390, 'd'],
+      ['Kora cm', 450, 'd'], ['Kom', 490, 'd'], ['m³', 555, 'd']];
+    function celija(t, k, y, f, vel) {
+      var x = K[k][2] === 'd' ? K[k][1] - sirina(t, vel) : K[k][1];
+      return 'BT /' + f + ' ' + vel + ' Tf ' + x.toFixed(2) + ' ' + y.toFixed(2) + ' Td (' + pdfTekst(t) + ') Tj ET\n';
+    }
+    function red(v, y, f) { return v.map(function (t, k) { return t === '' ? '' : celija(t, k, y, f, 10); }).join(''); }
+    function crta(y, d) { return d + ' w ' + M + ' ' + y + ' m ' + (W - M) + ' ' + y + ' l S\n'; }
+    var stavke = popis.stavke.slice().sort(function (a, b) { return a.nr - b.nr; });
+    var stranice = [], s = '', y = 0;
+    function nova() {
+      if (s) stranice.push(s);
+      y = H - M;
+      s = '0.2 0.2 0.2 rg 0.6 0.6 0.6 RG\n';
+      if (!stranice.length) {
+        s += 'BT /F2 16 Tf ' + M + ' ' + (y - 16) + ' Td (' + pdfTekst(popis.naziv) + ') Tj ET\n';
+        s += 'BT /F1 10 Tf ' + M + ' ' + (y - 34) + ' Td (' + pdfTekst(datum(popis.datum)) + ') Tj ET\n';
+        y -= 64;
+      } else y -= 10;
+      s += red(K.map(function (k) { return k[0]; }), y, 'F2'); s += crta(y - 5, 0.8); y -= RED + 4;
+    }
+    nova();
+    stavke.forEach(function (st) {
+      if (y < M + 40) nova();
+      s += red([String(st.nr), st.vrsta || '', st.klasa || '', fmt(broj(st.duljina)), fmt(broj(st.promjer)),
+        broj(st.odbitak) ? fmt(broj(st.odbitak)) : '', String(broj(st.kom) || 1), fmt(volumenStavke(st), 3)], y, 'F1');
+      y -= RED;
+    });
+    if (y < M + 40) nova();
+    s += crta(y + RED - 5, 0.8);
+    s += red(['', 'Ukupno', '', '', '', '', String(komada(stavke)), fmt(ukupno(stavke), 3)], y - 2, 'F2');
+    stranice.push(s);
+    var n = stranice.length;
+    stranice = stranice.map(function (t, i) {
+      return n > 1 ? t + 'BT /F1 9 Tf ' + (W - M - 30) + ' ' + (M - 16) + ' Td (' + (i + 1) + ' / ' + n + ') Tj ET\n' : t;
+    });
+    // Objekte: 1 Katalog, 2 Seiten, 3/4 Schriften, dann je Seite: Seite + Inhalt
+    var enc = '<< /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [129 /ccaron 141 /cacute 143 /Ccaron 144 /Cacute 157 /dcroat] >>';
+    var obj = ['<< /Type /Catalog /Pages 2 0 R >>', '',
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding ' + enc + ' >>',
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding ' + enc + ' >>'];
+    var kids = [];
+    stranice.forEach(function (t) {
+      var pi = obj.length + 1; kids.push(pi + ' 0 R');
+      obj.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + (pi + 1) + ' 0 R >>');
+      obj.push('<< /Length ' + t.length + ' >>\nstream\n' + t + 'endstream');
+    });
+    obj[1] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + n + ' >>';
+    var out = '%PDF-1.4\n%âãÏÓ\n', mjesta = [];
+    obj.forEach(function (o, i) { mjesta.push(out.length); out += (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; });
+    var xref = out.length;
+    out += 'xref\n0 ' + (obj.length + 1) + '\n0000000000 65535 f \n' +
+      mjesta.map(function (m) { return ('000000000' + m).slice(-10) + ' 00000 n \n'; }).join('') +
+      'trailer\n<< /Size ' + (obj.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+    var b = new Uint8Array(out.length);
+    for (var i = 0; i < out.length; i++) b[i] = out.charCodeAt(i) & 255;
+    return b;
+  }
+
   /** Link, der auf jedem Handy die Karte öffnet (Google Maps, auch Apple Karten erkennt ihn). */
   function kartaLink(l) {
     return 'https://maps.google.com/?q=' + l.lat.toFixed(6) + ',' + l.lon.toFixed(6);
@@ -214,7 +300,7 @@ var Racun = (function () {
     return linije.join('\n');
   }
 
-  return { xlsx: xlsx, crc32: crc32, utf8: utf8, broj: broj, volumen: volumen, volumenStavke: volumenStavke, ukupno: ukupno, komada: komada,
+  return { pdf: pdf, xlsx: xlsx, crc32: crc32, utf8: utf8, broj: broj, volumen: volumen, volumenStavke: volumenStavke, ukupno: ukupno, komada: komada,
            fmt: fmt, datum: datum, csv: csv, tekst: tekst, kartaLink: kartaLink,
            KORA: KORA, KORA_VERZIJA: KORA_VERZIJA, odbitak: odbitak, citajTablicu: citajTablicu, pisiTablicu: pisiTablicu };
 })();

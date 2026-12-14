@@ -2,7 +2,7 @@
  * Service Worker: App läuft nach dem ersten Öffnen ohne Netz.
  * Bei jeder Änderung an App-Dateien CACHE_VERSION hochzählen – die App zeigt dann „Nova verzija · Osvježi“.
  */
-var CACHE_VERSION = 'drvo-v19';
+var CACHE_VERSION = 'drvo-v20';
 var SHELL = ['./', 'index.html', 'styles.css', 'db.js', 'racun.js', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/logo-unique.svg'];
 

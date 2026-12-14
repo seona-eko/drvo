@@ -371,7 +371,7 @@
       '<button class="red" id="d-csv"><span class="ikona"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h6M9 15h6M9 18h4"/></svg></span>CSV</button>' +
       '<button class="red" id="d-tekst"><span class="ikona"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></span>Poruka</button>' +
       '<button class="red" id="d-lok" disabled><span class="ikona"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>Poruka s lokacijom<span class="desno" id="d-lok-st">tražim…</span></button>' +
-      '<button class="red" id="d-ispis"><span class="ikona"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H4v-8h16v8h-3M7 14h10v7H7z"/></svg></span>Ispis / PDF</button></div>',
+      '<button class="red" id="d-ispis"><span class="ikona"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H4v-8h16v8h-3M7 14h10v7H7z"/></svg></span>PDF</button></div>',
       function () {
         $('d-xlsx').onclick = function () {
           var data;
@@ -405,7 +405,7 @@
             if ($('d-lok-st')) $('d-lok-st').textContent = 'nije dostupna';
           }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
         } else $('d-lok-st').textContent = 'nije dostupna';
-        $('d-ispis').onclick = function () { zatvoriList(); ispis(p); };
+        $('d-ispis').onclick = function () { zatvoriList(); dijeliDatoteku(Racun.pdf(p), imeDatoteke(p, 'pdf'), 'application/pdf'); };
       });
   }
 
@@ -428,26 +428,28 @@
       });
   }
 
-  function ispis(p) {
-    var r = p.stavke.map(function (s) {
-      return '<tr><td>' + s.nr + '</td><td>' + esc(s.vrsta || '') + '</td><td>' + esc(s.klasa || '') + '</td><td>' + Racun.fmt(s.duljina) +
-        '</td><td>' + Racun.fmt(s.promjer) + '</td><td>' + Racun.fmt(Racun.broj(s.odbitak)) + '</td><td>' + s.kom + '</td><td>' + Racun.fmt(Racun.volumenStavke(s), 3) + '</td></tr>';
-    }).join('');
-    $('ispis').innerHTML = '<h1>' + esc(p.naziv) + '</h1><p>' + Racun.datum(p.datum) + '</p><table><thead><tr><th>Br.</th><th>Vrsta</th><th>Klasa</th>' +
-      '<th>Duljina (m)</th><th>Promjer s korom (cm)</th><th>Kora (cm)</th><th>Kom</th><th>m³</th></tr></thead><tbody>' + r +
-      '</tbody><tfoot><tr><td>Ukupno</td><td></td><td></td><td></td><td></td><td></td><td>' + Racun.komada(p.stavke) + '</td><td>' +
-      Racun.fmt(Racun.ukupno(p.stavke), 3) + '</td></tr></tfoot></table>';
-    setTimeout(function () { window.print(); }, 350);
-  }
-
   /* ---------- Kurzmeldung ---------- */
   var porukaTimer = null;
-  function poruka(tekst, gumb, fn) {
+  var novaVerzija = null;   // wartender Service Worker – Hinweis bleibt, bis man „Osvježi“ tippt
+  function osvjezi() { if (!novaVerzija) return; osvjezavam = true; novaVerzija.postMessage('skipWaiting'); }
+  var osvjezavam = false;
+  // Hinweis mit „Sada“ / „Kasnije“; bleibt 12 s, danach (oder bei „Kasnije“) nur noch die Glocke oben
+  function ponudiNovu() {
+    var el = $('poruka');
+    el.innerHTML = '<span>Nova verzija</span><button id="n-kasnije" class="sporedno">Kasnije</button><button id="n-sada">Ažuriraj</button>';
+    $('n-sada').onclick = function () { el.classList.remove('vidljivo'); osvjezi(); };
+    $('n-kasnije').onclick = function () { el.classList.remove('vidljivo'); };
+    el.classList.add('vidljivo');
+    clearTimeout(porukaTimer);
+    porukaTimer = setTimeout(function () { el.classList.remove('vidljivo'); }, 12000);
+  }
+  function poruka(tekst, gumb, fn, ostaje) {
     var el = $('poruka');
     el.innerHTML = '<span>' + esc(tekst) + '</span>' + (gumb ? '<button>' + esc(gumb) + '</button>' : '');
     if (gumb) el.querySelector('button').onclick = function () { el.classList.remove('vidljivo'); fn(); };
     el.classList.add('vidljivo');
     clearTimeout(porukaTimer);
+    if (ostaje) return;
     porukaTimer = setTimeout(function () { el.classList.remove('vidljivo'); }, gumb ? 4500 : 2000);
   }
 
@@ -469,6 +471,7 @@
       });
     };
     $('b-popisi').onclick = otvoriPopise;
+    $('b-nova').onclick = ponudiNovu;
     $('naziv-popisa').onclick = otvoriPopise;
     $('b-podijeli').onclick = otvoriPodijeli;
     $('b-postavke').onclick = otvoriKoru;
@@ -485,12 +488,17 @@
 
   function serviceWorker() {
     if (!('serviceWorker' in navigator)) return;
-    var neu = false;
-    navigator.serviceWorker.addEventListener('controllerchange', function () { if (neu) location.reload(); });
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (osvjezavam) location.reload(); });
     navigator.serviceWorker.register('sw.js').then(function (reg) {
       function ponudi(w) {
-        poruka('Nova verzija', 'Osvježi', function () { neu = true; w.postMessage('skipWaiting'); });
+        novaVerzija = w;
+        $('b-nova').hidden = false;   // Glocke mit rotem Punkt bleibt, bis aktualisiert ist
+        ponudiNovu();
       }
+      // App aus dem Hintergrund geholt → nach neuer Version schauen
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') reg.update().catch(function () {});
+      });
       if (reg.waiting && navigator.serviceWorker.controller) ponudi(reg.waiting);
       reg.addEventListener('updatefound', function () {
         var w = reg.installing;

@@ -199,6 +199,11 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 }
 .poruka.vidljivo { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 .poruka button { color: var(--med); font-weight: 700; padding: 4px 6px; }
+/* neue Version wartet: Glocke mit rotem Punkt */
+#b-nova { position: relative; }
+#b-nova[hidden] { display: none; }
+#b-nova::after { content: ''; position: absolute; top: 9px; right: 10px; width: 9px; height: 9px; border-radius: 50%; background: #D83A2E; box-shadow: 0 0 0 2px var(--suma); }
+.poruka button.sporedno { color: rgba(255,255,255,.75); font-weight: 500; }
 
 /* Druckansicht */
 #ispis { display: none; }
