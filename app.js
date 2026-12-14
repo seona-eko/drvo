@@ -17,7 +17,8 @@
   var S = null;           // gespeicherter Zustand
   var aktivno = 'promjer';
   var svjeze = false;     // nächste Ziffer ersetzt den Inhalt (Feld frisch angetippt)
-  var noviId = null;      // nur der gerade hinzugefügte Stamm wird eingeblendet (sonst Flackern)
+  var noviId = null;
+  var tipkeOtvorene = false;   // Zahlentastatur erst zeigen, wenn ein Feld angetippt wird      // nur der gerade hinzugefügte Stamm wird eingeblendet (sonst Flackern)
 
   function noviPopis(naziv) {
     var t = Date.now();
@@ -101,8 +102,8 @@
     REDOSLIJED.forEach(function (k) {
       $('v-' + k).textContent = S.unos[k];
       var el = document.querySelector('[data-polje="' + k + '"]');
-      el.classList.toggle('aktivno', k === aktivno);
-      el.classList.toggle('svjeze', k === aktivno && svjeze && S.unos[k] !== '');
+      el.classList.toggle('aktivno', tipkeOtvorene && k === aktivno);
+      el.classList.toggle('svjeze', tipkeOtvorene && k === aktivno && svjeze && S.unos[k] !== '');
     });
     var v = Racun.volumenStavke({ promjer: S.unos.promjer, odbitak: S.unos.odbitak, duljina: S.unos.duljina, kom: S.unos.kom });
     var neto = Racun.broj(S.unos.promjer) - Racun.broj(S.unos.odbitak);
@@ -136,9 +137,16 @@
   }
 
   /* ---------- Tastatur ---------- */
-  function fokus(k) { aktivno = k; svjeze = true; prikaziUnos(); }
+  function tipke(otvori) {
+    if (tipkeOtvorene === otvori) return;
+    tipkeOtvorene = otvori;
+    $('app').classList.toggle('bez-tipki', !otvori);
+    prikaziUnos();
+  }
+  function fokus(k) { aktivno = k; svjeze = true; tipkeOtvorene = true; $('app').classList.remove('bez-tipki'); prikaziUnos(); }
 
   function tipka(k) {
+    if (k === 'skrij') return tipke(false);
     var v = S.unos[aktivno];
     if (/^\d$/.test(k)) {
       if (svjeze) v = '';
@@ -465,6 +473,8 @@
     $('b-podijeli').onclick = otvoriPodijeli;
     $('b-postavke').onclick = otvoriKoru;
     $('sjena').onclick = zatvoriList;
+    // Liste durchschauen: beim Wischen in der Liste geht die Tastatur zu
+    $('lista').addEventListener('touchmove', function () { tipke(false); }, { passive: true });
     $('stavke').addEventListener('click', function (e) {
       var b = e.target.closest('.stavka');
       if (b) urediStavku(b.getAttribute('data-id'));

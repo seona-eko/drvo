@@ -127,7 +127,12 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .tipke {
   display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 54px;
   padding: 4px 6px calc(var(--sigurno-dolje) + 6px); background: #F1EFEA; border-top: 1px solid #E4E0D7;
+  overflow: hidden; max-height: 340px; transition: max-height .28s cubic-bezier(.2,.8,.2,1), padding .28s;
 }
+/* Tastatur erst nach Antippen eines Feldes – sonst hat die Liste den Platz */
+#app.bez-tipki .tipke { max-height: 0; padding-top: 0; padding-bottom: var(--sigurno-dolje); border-top-color: transparent; }
+.tipke svg { width: 24px; height: 24px; }
+@media (prefers-reduced-motion: reduce) { .tipke { transition: none; } }
 .tipke button { font-size: 26px; color: #333333; display: grid; place-items: center; border-radius: 12px; transition: background .08s; }
 .tipke button:active { background: #E2DDD2; }
 .tipke .t-znak { color: #6B6A63; }
